@@ -7,8 +7,13 @@
 <meta name="description" content="Cocktail Chez Georges menu – fresh juices, cocktails, avocado and special plates. Ain Aalak Highway, Bikfaya. 03 806 708">
 <link rel="icon" type="image/png" href="logo-icon.png">
 <title>Cocktail Chez Georges — Menu</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Tajawal:wght@400;500;700;900&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Tajawal:wght@400;500;700;900&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Tajawal:wght@400;500;700;900&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"></noscript>
 <style>
   :root{
     --cream:#FFF8EE;
@@ -387,17 +392,21 @@ function readCache(){ try{ var t = localStorage.getItem(CACHE_KEY); return t ? J
 function writeCache(d){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify(d)); }catch(e){} }
 
 /* ---------- Load the menu from Google ---------- */
+// Get the menu from the server. If the connection gets stuck, stop waiting
+// after a few seconds and try again another way instead of hanging.
 function fetchMenu(){
   var url = API_URL + (API_URL.indexOf('?') === -1 ? '?' : '&') + 'data=1&t=' + Date.now();
-  return fetch(url, { redirect: 'follow' })
-    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .catch(function(){ return jsonp(url); });
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 7000);
+  return fetch(url, ctrl ? { redirect: 'follow', signal: ctrl.signal } : { redirect: 'follow' })
+    .then(function(r){ clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch(function(){ clearTimeout(timer); return jsonp(url + '&r=1'); });
 }
 function jsonp(url){
   return new Promise(function(resolve, reject){
     var name = 'cgcb' + Date.now();
     var s = document.createElement('script');
-    var timer = setTimeout(function(){ cleanup(); reject(new Error('timeout')); }, 15000);
+    var timer = setTimeout(function(){ cleanup(); reject(new Error('timeout')); }, 10000);
     function cleanup(){ clearTimeout(timer); try{ delete window[name]; }catch(e){ window[name] = undefined; } s.remove(); }
     window[name] = function(d){ cleanup(); resolve(d); };
     s.onerror = function(){ cleanup(); reject(new Error('network')); };
@@ -412,7 +421,7 @@ function start(){
   var cached = readCache();
   if (cached && cached.ok) { render(cached); maybeSplash(cached.settings); }
   if (API_URL.indexOf('PASTE_') === 0) { if (!cached) showStatus('Menu link is missing. Paste your Web app link into API_URL.'); return; }
-  fetchMenu().then(function(d){
+  fetchMenu().catch(function(){ return fetchMenu(); }).then(function(d){
     if (!d || !d.ok) throw new Error(d && d.error ? d.error : 'bad data');
     writeCache(d);
     if (String(d.version) !== String(currentVersion)) render(d);
@@ -616,7 +625,9 @@ function maybeSplash(settings){
     document.body.appendChild(splash);
     autoTimer = setTimeout(dismiss, secs * 1000);
   };
-  setImg(img, id, 1600);
+  // Download the ad at the size this screen needs (smaller and faster on phones).
+  var px = Math.round((window.innerWidth || 800) * Math.min(window.devicePixelRatio || 1, 2));
+  setImg(img, id, Math.max(720, Math.min(1600, px)));
 
   function dismiss(){
     if (dismissed) return;
