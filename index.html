@@ -41,6 +41,7 @@
        into #siteScroll below gives the sticky nav a real, reliable
        scroll container to stick within, regardless of the outer page. */
     overflow:hidden;
+    overscroll-behavior:none;
   }
   body{
     background:var(--cream);
@@ -54,6 +55,9 @@
                        doesn't over/under-shoot when the address bar hides */
     overflow-y:auto;
     -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain; /* never pass scrolling on to the Google
+      Sites page around us: that shifted the whole menu (and half of the
+      category bar) off the top of the screen on some Android phones */
     overflow-anchor:none; /* stop the browser from auto-nudging scroll
       position to compensate for late layout shifts (e.g. images still
       decoding) right around when the splash gets dismissed */
@@ -544,7 +548,9 @@ var recalcSiteScrollHeight = (function(){
   var el = document.getElementById('siteScroll');
   if (!el) return function(){};
   function setHeight(){
-    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    // Use the frame's own height, not the zoomed/keyboard "visual" viewport,
+    // which can shrink and leave the menu shorter than the screen.
+    var h = window.innerHeight || document.documentElement.clientHeight;
     el.style.height = h + 'px';
   }
   setHeight();
