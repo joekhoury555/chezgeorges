@@ -278,6 +278,21 @@
     display:block;
     margin:0;
   }
+  /* Phones: the whole ad always fits, with a safe gap at the top and
+     bottom (phone address bars / Google Sites can hide part of the
+     screen), and the blurred copy of the ad filling the empty space */
+  @media (max-width:699px){
+    #splashScreen{ align-items:flex-start; padding-top:4vh; }
+    #splashScreen img{
+      width:auto;
+      height:auto;
+      max-width:94vw;
+      max-height:84vh;
+      object-fit:contain;
+      border-radius:12px;
+      box-shadow:0 14px 40px rgba(0,0,0,0.45);
+    }
+  }
   /* Tablets/computers: show the whole ad (nothing cropped), with a
      blurred copy of it filling the empty space at the sides */
   @media (min-width:700px){
